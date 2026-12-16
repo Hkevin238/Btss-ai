@@ -1764,7 +1764,7 @@ async def chat_endpoint(
                 )
 
             image_result = openai_client.images.generate(
-                
+                model="openai/gpt-oss-20b",
                 prompt=query,
                 size="1024x1024",
                 quality="high",
