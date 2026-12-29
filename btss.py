@@ -1750,6 +1750,7 @@ async def download_repository_image(path: str):
 
 @app.post("/api/chat")
 async def chat_endpoint(
+    request: Request,
     query: str = Form(...),
     response_lang: str = Form("Kinyarwanda"),
     image_index: int = Form(0),
@@ -1792,9 +1793,12 @@ async def chat_endpoint(
         if is_babyeyi_request:
             babyeyi_path = find_babyeyi_second_term_pdf()
             if babyeyi_path:
-                babyeyi_download_url = (
-                    "/api/download?path="
-                    + urllib.parse.quote(babyeyi_path, safe="")
+                # Build an absolute URL to the attachment endpoint so the
+                # chat link downloads the PDF directly on the deployed app.
+                babyeyi_download_url = str(
+                    request.url_for("download_repository_file").include_query_params(
+                        path=babyeyi_path
+                    )
                 )
                 if response_lang.lower().startswith("english"):
                     babyeyi_response = (
