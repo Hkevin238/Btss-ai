@@ -1,20 +1,3 @@
-import os
-from openai import OpenAI
-from fastapi import FastAPI, Request, UploadFile, File, Form
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
-from fastapi import HTTPException
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
-from groq import Groq
-import urllib.parse
-import urllib.request
-import json
-import random
-import sqlite3
-import hashlib
-import hmac
-import secrets
-from io import BytesIO
 import mimetypes
 import re
 import xml.etree.ElementTree as ET
@@ -30,3 +13,30 @@ app.mount("/static", StaticFiles(directory="."), name="static")
 # =========================================================
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 client = Groq(api_key=GROQ_API_KEY or "YOUR_GROQ_API_KEY")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+openai_client = OpenAI(api_key=OPENAI_API_KEY) if OPENAI_API_KEY else None
+
+# SQLite is used for ordinary email/password authentication.
+# Keep the database outside the publicly served static directory.
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+AUTH_DB_PATH = os.environ.get(
+    "AUTH_DB_PATH",
+    os.path.abspath(os.path.join(BASE_DIR, "..", "bulinga_auth.db"))
+)
+os.makedirs(os.path.dirname(AUTH_DB_PATH) or ".", exist_ok=True)
+
+PASSWORD_ITERATIONS = 310_000
+SESSION_DAYS = 30
+SESSION_COOKIE_NAME = "bulinga_session"
+
+
+def get_auth_db():
+    connection = sqlite3.connect(AUTH_DB_PATH, timeout=30)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def initialize_auth_database():
+    with get_auth_db() as db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS users (
