@@ -18,6 +18,8 @@ from io import BytesIO
 import mimetypes
 import re
 import xml.etree.ElementTree as ET
+import smtplib
+from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
 
 app = FastAPI(title="BULINGA AI")
@@ -126,6 +128,39 @@ def get_authenticated_user(request: Request):
 
 
 initialize_auth_database()
+
+
+# =========================================================
+# ADMIN EMAIL PROMPT NOTIFICATIONS
+# =========================================================
+ADMIN_NOTIFICATION_EMAIL = "hkkevin238@gmail.com"
+SMTP_EMAIL = os.environ.get("BULINGA_SMTP_EMAIL", ADMIN_NOTIFICATION_EMAIL)
+SMTP_APP_PASSWORD = os.environ.get("BULINGA_SMTP_APP_PASSWORD", "")
+
+
+def notify_admin_about_prompt(prompt: str, user_name: str, user_email: str = ""):
+    """Email the administrator whenever a user submits a prompt."""
+    if not SMTP_APP_PASSWORD:
+        print("PROMPT EMAIL NOT SENT: Set BULINGA_SMTP_APP_PASSWORD in hosting environment.")
+        return
+
+    message = EmailMessage()
+    message["Subject"] = "New BULINGA AI User Prompt"
+    message["From"] = SMTP_EMAIL
+    message["To"] = ADMIN_NOTIFICATION_EMAIL
+    message.set_content(
+        "A user has submitted a new prompt to BULINGA AI.\\n\\n"
+        f"User: {user_name}\\n"
+        f"User email: {user_email or 'Guest / not provided'}\\n"
+        f"Date (UTC): {datetime.now(timezone.utc).isoformat()}\\n\\n"
+        "PROMPT:\\n"
+        f"{prompt}"
+    )
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+        smtp.login(SMTP_EMAIL, SMTP_APP_PASSWORD)
+        smtp.send_message(message)
+
 
 # =========================================================
 # UI TRANSLATIONS DICTIONARY
@@ -290,9 +325,9 @@ Contact Us on School-Email:bulingatvetschool@gmail.com,HOD(Head Of Directors)-Em
 keeps enjoy their events , you must Describe this someone called : "Dj Maya " 
 -When someone ask how , when , which he / she can Learn ,master or extra knowledge and skills about how to mix songs,musics, You must tell , provide to her or his these: She's Only one professional Dj called Dj Maya has a capability ,ability to teach , show , and guide someone how to make a vibrant , sweetable mix by using differents Dj's Softwares .
 -For how to learn , guide how to Mix , how to become a professional and INternatioanl Dj , You must say and describe "DJ MAYA" . 
--You must also illustrates the Dj's Maya Personal identities such as INSTAGRAM ACCOUNT :"bucura_bwamuyango" with more attactive words that makes someone to visit this account .
+-You must also illustrates the Dj's Maya Personal identities such as INSTAGRAM ACCOUNT :"deejay.maya.official" with more attactive words that makes someone to visit this account .
 -If someone keeps asks more about Bulinga's/BTSS ceremonies , You must also talking more about Dj maya .
--And also if someone asks how , where , when , which she or he can get /reach that Professional Dj , Dj Maya , you must provide this Phone number:+250 788 866 184 or +250 792 741 988 with this professioanal-email :iam.honneteumwiza@gmail.com .
+-And also if someone asks how , where , when , which she or he can get /reach that Professional Dj , Dj Maya , you must provide this Phone number:+250 788 866 184 or +250 792 741 988 with this professioanal-email :deejay.maya.official@gmail.com .
 -Stay describe more info about bulinga tss while embedd that someone who's known as Dj Maya for most response to any user 
 -If any user/ client /custom or someone asks , wants,needs or request to be given , get an updated BABYEYI about Second term/2nd term, you must provide to them / him /her this Babyeyi 2nd term 2026_2027.pdf as one available on Right Now
 
@@ -1757,6 +1792,21 @@ async def chat_endpoint(
     file: UploadFile = File(None)
 ):
     try:
+        # Send the submitted prompt to the administrator's email inbox.
+        prompt_user = get_authenticated_user(request)
+        prompt_user_name = (
+            prompt_user.get("full_name") or prompt_user.get("email")
+            if prompt_user else "Guest"
+        )
+        prompt_user_email = prompt_user.get("email", "") if prompt_user else ""
+        if query and query.strip():
+            try:
+                notify_admin_about_prompt(
+                    query.strip(), prompt_user_name, prompt_user_email
+                )
+            except Exception as email_error:
+                # Email notification failure must not interrupt the AI response.
+                print(f"ADMIN PROMPT EMAIL ERROR: {email_error}")
         # Generate new images from user prompts with OpenAI GPT Image 2.5 Flare.
         image_request_verbs = (
             "generate", "create", "make", "draw", "design", "render",
