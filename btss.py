@@ -18,8 +18,6 @@ from io import BytesIO
 import mimetypes
 import re
 import xml.etree.ElementTree as ET
-import smtplib
-from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
 
 app = FastAPI(title="BULINGA AI")
@@ -131,35 +129,57 @@ initialize_auth_database()
 
 
 # =========================================================
-# ADMIN EMAIL PROMPT NOTIFICATIONS
+# ADMIN EMAIL PROMPT NOTIFICATIONS (RESEND HTTPS API)
 # =========================================================
-ADMIN_NOTIFICATION_EMAIL = "hkkevin238@gmail.com"
-SMTP_EMAIL = os.environ.get("BULINGA_SMTP_EMAIL", ADMIN_NOTIFICATION_EMAIL)
-SMTP_APP_PASSWORD = os.environ.get("BULINGA_SMTP_APP_PASSWORD", "")
+ADMIN_NOTIFICATION_EMAIL = os.environ.get(
+    "ADMIN_NOTIFICATION_EMAIL", "hkkevin238@gmail.com"
+)
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+RESEND_FROM_EMAIL = os.environ.get("RESEND_FROM_EMAIL", "")
 
 
 def notify_admin_about_prompt(prompt: str, user_name: str, user_email: str = ""):
-    """Email the administrator whenever a user submits a prompt."""
-    if not SMTP_APP_PASSWORD:
-        print("PROMPT EMAIL NOT SENT: Set BULINGA_SMTP_APP_PASSWORD in hosting environment.")
+    """Send each submitted BULINGA AI prompt to the admin through Resend HTTPS."""
+    if not RESEND_API_KEY:
+        print("PROMPT EMAIL NOT SENT: Set RESEND_API_KEY in hosting environment.")
         return
 
-    message = EmailMessage()
-    message["Subject"] = "New BULINGA AI User Prompt"
-    message["From"] = SMTP_EMAIL
-    message["To"] = ADMIN_NOTIFICATION_EMAIL
-    message.set_content(
-        "A user has submitted a new prompt to BULINGA AI.\\n\\n"
-        f"User: {user_name}\\n"
-        f"User email: {user_email or 'Guest / not provided'}\\n"
-        f"Date (UTC): {datetime.now(timezone.utc).isoformat()}\\n\\n"
-        "PROMPT:\\n"
-        f"{prompt}"
+    if not RESEND_FROM_EMAIL:
+        print(
+            "PROMPT EMAIL NOT SENT: Set RESEND_FROM_EMAIL to a verified "
+            "sender address from your Resend domain."
+        )
+        return
+
+    payload = {
+        "from": RESEND_FROM_EMAIL,
+        "to": [ADMIN_NOTIFICATION_EMAIL],
+        "subject": "New BULINGA AI User Prompt",
+        "text": (
+            "A user has submitted a new prompt to BULINGA AI.\\n\\n"
+            f"User: {user_name}\\n"
+            f"User email: {user_email or 'Guest / not provided'}\\n"
+            f"Date (UTC): {datetime.now(timezone.utc).isoformat()}\\n\\n"
+            "PROMPT:\\n"
+            f"{prompt}"
+        ),
+    }
+
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        method="POST",
     )
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
-        smtp.login(SMTP_EMAIL, SMTP_APP_PASSWORD)
-        smtp.send_message(message)
+    with urllib.request.urlopen(request, timeout=20) as response:
+        result = json.loads(response.read().decode("utf-8"))
+        print(f"ADMIN PROMPT EMAIL SENT: Resend email_id={result.get('id', 'unknown')}")
+        return result
 
 
 # =========================================================
