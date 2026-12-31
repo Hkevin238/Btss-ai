@@ -13,6 +13,7 @@ itsdangerous
 httpx
 aiofiles
 email-validator
+resend
 Pillow
 bcrypt
 PyJWT
