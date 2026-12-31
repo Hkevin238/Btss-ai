@@ -666,7 +666,7 @@ async def chat_ui():
                 </div>
                 <div>
                     <label class="text-xs font-semibold text-gray-500">Email address</label>
-                    <input id="authEmail" type="email" required autocomplete="email" placeholder="you@example.com" class="mt-1 w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-3 outline-none focus:border-blue-500">
+                    <input id="authEmail" type="email" required autocomplete="email" placeholder="bulinga@example.com" class="mt-1 w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-3 outline-none focus:border-blue-500">
                 </div>
                 <div>
                     <label class="text-xs font-semibold text-gray-500">Password</label>
@@ -787,7 +787,7 @@ async def chat_ui():
                 </button>
             </form>
             <div id="fileIndicator" class="text-xs text-blue-400 mt-1 px-2 hidden"></div>
-            <div id="footerCredit" class="text-center text-[11px] text-gray-300 mt-2">Dev Kevin . BULINGA TSS AI<marquee direction="right"scrollamount="3"><h3><b> BULINGA AI IRIMO KWAGURWA | REBA NEZA IBISUBIZO AI YACU IGUHA !!</b></h3></marquee> </div>
+            <div id="footerCredit" class="text-center text-[11px] text-gray-300 mt-2">Dev Kevin . BULINGA TSS AI<marquee direction="right"scrollamount="3"><h3><b> HAPPY NEW YEAR 2027 !!</b></h3></marquee> </div>
         </div>
     </main>
 
